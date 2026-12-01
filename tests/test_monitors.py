@@ -1,6 +1,10 @@
+import asyncio
+
 from app.main import app
 from fastapi.testclient import TestClient
 import pytest
+
+from app.services.scheduler import running_tasks, shutdown_monitors
 
 client = TestClient(app)
 
@@ -113,3 +117,4 @@ def test_put_monitor():
     assert data["url"] == "https://opal.com/"
     assert data["interval_seconds"] == 60
     assert data["is_active"] == True
+
