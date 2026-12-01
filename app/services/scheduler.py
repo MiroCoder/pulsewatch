@@ -109,6 +109,15 @@ async def restart_monitor(monitor_id: int, url:str, interval_seconds:int):
 
         start_monitor(monitor_id, url, interval_seconds)
 
+async def shutdown_monitors() -> None:
+    tasks = list(running_tasks.values())
+    for task in tasks:
+        if not task.done():
+            task.cancel()
+
+    await asyncio.gather(*tasks, return_exceptions=True)
+    running_tasks.clear()
+
 
 async def main():
 

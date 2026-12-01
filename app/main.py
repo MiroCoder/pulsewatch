@@ -14,7 +14,7 @@ from app.services.checker import check_url
 from contextlib import asynccontextmanager
 
 from app.services.incidents import process_incident
-from app.services.scheduler import start_monitor, stop_monitor, running_tasks, restart_monitor
+from app.services.scheduler import start_monitor, stop_monitor, running_tasks, restart_monitor, shutdown_monitors
 
 import asyncio
 from typing import Literal
@@ -56,24 +56,27 @@ async def lifespan(app: FastAPI):
 
     # Database session is closed
 
-    started_ids = []
+    # started_ids = []
 
     for monitor_id, url, interval_seconds in configs:
         if url not in TRUSTED_URLS:
             continue
 
         start_monitor(monitor_id, url, interval_seconds)
-        started_ids.append(monitor_id)
+        # started_ids.append(monitor_id)
 
-    tasks = [running_tasks[mid] for mid in started_ids]
 
+
+    # tasks = [running_tasks[mid] for mid in started_ids]
+    #
     try:
         yield
     finally:
-        for monitor_id in started_ids:
-            stop_monitor(monitor_id)
-
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await shutdown_monitors()
+    #     for monitor_id in started_ids:
+    #         stop_monitor(monitor_id)
+    #
+    #     await asyncio.gather(*tasks, return_exceptions=True)
 
 
 app = FastAPI(lifespan=lifespan)
