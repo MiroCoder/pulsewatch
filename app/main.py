@@ -1,4 +1,6 @@
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from fastapi.responses import FileResponse
 
 from fastapi import FastAPI, HTTPException, Depends, Query
 from pydantic import BaseModel, HttpUrl, Field, ConfigDict
@@ -80,6 +82,16 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+@app.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(Path(__file__).parent / "static" / "dashboard.html", media_type="text/html")
+
+
+@app.get("/dashboard/trusted-urls", include_in_schema=False)
+def dashboard_trusted_urls():
+    return sorted(TRUSTED_URLS)
 
 
 class MonitorUpdate(BaseModel):
