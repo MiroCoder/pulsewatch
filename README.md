@@ -13,11 +13,15 @@
 
 ## Screenshots
 
-Browser captures use the actual dashboard with deterministic sample API responses (not live production measurements). Generate them using the instructions below.
+Actual browser captures of the dashboard using deterministic sample monitoring data.
 
-| Dashboard | Add a monitor |
-| --- | --- |
-| [Desktop screenshot](docs/screenshots/dashboard.png) | [Monitor dialog screenshot](docs/screenshots/add-monitor.png) |
+### Dashboard
+
+![PulseWatch dashboard](docs/screenshots/dashboard.png)
+
+### Add a monitor
+
+![Add monitor dialog](docs/screenshots/add-monitor.png)
 
 ## Stack
 
