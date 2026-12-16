@@ -1,4 +1,5 @@
 import asyncio
+import httpx
 
 from fastapi import HTTPException
 
@@ -11,6 +12,7 @@ from app.services.checker import check_url
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 import logging
 from app.services.incidents import process_incident
+from app.services.notifications import notify_incident
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +42,14 @@ async def periodic_check(monitor_id: int, url: str, interval_seconds: int):
                     check = CheckResult(monitor_id =monitor_id, status_code=res["status_code"], latency_ms= res["latency_ms"], error = res["error"])
                     session.add(check)
                     await session.flush()
-                    await process_incident(session, monitor_id)
+                    event = await process_incident(session, monitor_id)
+
+            if event is not None:
+                event_name, reason = event
+                try:
+                    await notify_incident(event_name, monitor_id, reason)
+                except httpx.HTTPError:
+                    logger.exception("Webhook delivery failed: monitor_id=%s", monitor_id)
 
             logger.info(
                 "Check saved: monitor_id=%s status=%s",

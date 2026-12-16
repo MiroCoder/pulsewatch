@@ -7,7 +7,7 @@ from pydantic import BaseModel, HttpUrl, Field, ConfigDict
 
 from app.database import engine, get_db, get_async_db, get_repeatable_db
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import Monitor, CheckResult, Incident
+from app.models import Monitor, CheckResult, Incident, Notification
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError

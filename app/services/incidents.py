@@ -15,7 +15,7 @@ def is_success(check : CheckResult) -> bool:
 
 async def process_incident(
         session: AsyncSession, monitor_id: int
-) -> None:
+) -> tuple[str, str | None] | None:
     statement = select(CheckResult).where(CheckResult.monitor_id == monitor_id).order_by(CheckResult.checked_at.desc(),CheckResult.id.desc()).limit(2)
     result = await session.execute(statement)
     records = result.scalars().all()
@@ -33,6 +33,7 @@ async def process_incident(
 
     if incident is not None and is_success(records[0]):
         incident.resolved_at = datetime.now(timezone.utc)
+        return ("INCIDENT_RESOLVED", incident.reason)
 
     if(
         len(records) == 2
@@ -42,3 +43,6 @@ async def process_incident(
     ):
         incident = Incident(monitor_id=monitor_id, reason="Two consecutive failures")
         session.add(incident)
+        return ("INCIDENT_OPENED", incident.reason)
+
+    return None
