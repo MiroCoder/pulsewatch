@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CheckResult, Incident
-
+from app.models import Notification
 
 def is_success(check : CheckResult) -> bool:
     return (
@@ -33,6 +33,9 @@ async def process_incident(
 
     if incident is not None and is_success(records[0]):
         incident.resolved_at = datetime.now(timezone.utc)
+
+        notification = Notification(monitor_id = monitor_id, event="INCIDENT_RESOLVED",reason=incident.reason)
+        session.add(notification)
         return ("INCIDENT_RESOLVED", incident.reason)
 
     if(
@@ -43,6 +46,9 @@ async def process_incident(
     ):
         incident = Incident(monitor_id=monitor_id, reason="Two consecutive failures")
         session.add(incident)
+
+        notify = Notification(monitor_id= monitor_id, event="INCIDENT_OPENED", reason=incident.reason)
+        session.add(notify)
         return ("INCIDENT_OPENED", incident.reason)
 
     return None

@@ -8,7 +8,7 @@ import asyncio
 MAX_CONCURRENT_CHECKS = 10
 check_semaphore = asyncio.Semaphore(MAX_CONCURRENT_CHECKS)
 
-async def check_url(url: str):
+async def check_url(url: str, client: httpx.AsyncClient):
     if url not in TRUSTED_URLS:
         return {
             "status_code": None,

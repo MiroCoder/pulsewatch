@@ -96,4 +96,86 @@ setInterval(() => {
     if (!document.hidden) loadGlobalIncidents();
 }, 30000);
 
+    const notificationCenter = node('section', undefined, 'panel');
+notificationCenter.style.marginTop = '12px';
+
+notificationCenter.innerHTML = `
+    <div class="heading">
+        <h2>Notification Center</h2>
+        <select id="notification-filter" style="width:auto">
+            <option value="all">All</option>
+            <option value="delivered">Delivered</option>
+            <option value="failed">Failed</option>
+            <option value="pending">Pending</option>
+        </select>
+    </div>
+    <div id="notification-list"></div>
+`;
+
+$('status').before(notificationCenter);
+
+let notificationRequest = 0;
+
+async function loadNotifications() {
+    const request = ++notificationRequest;
+    const filter = $('notification-filter').value;
+    const list = $('notification-list');
+
+    try {
+        const notifications = await api(
+            '/notifications?status=' + filter + '&limit=20'
+        );
+
+        if (request !== notificationRequest) return;
+
+        list.replaceChildren();
+
+        if (!notifications.length) {
+            list.append(node('p', 'No notifications yet.', 'empty'));
+            return;
+        }
+
+        for (const n of notifications) {
+            const item = node('div', undefined, 'incident');
+            const state = node('strong', n.status);
+
+            const colors = {
+                DELIVERED: '#246848',
+                FAILED: '#a32f22',
+                PENDING: '#a87c20'
+            };
+
+            state.style.color = colors[n.status] || '#70675e';
+
+            item.append(
+                node('strong', n.monitor_name),
+                node('p', n.event.replaceAll('_', ' ')),
+                state,
+                node('p', 'Attempts: ' + n.attempts, 'small'),
+                node('p', new Date(n.created_at)
+                    .toLocaleString(), 'small')
+            );
+
+            if (n.error) {
+                item.append(node('p', n.error, 'error'));
+            }
+
+            list.append(item);
+        }
+    } catch (error) {
+        if (request === notificationRequest) {
+            list.replaceChildren(
+                node('p', error.message, 'error')
+            );
+        }
+    }
+}
+
+$('notification-filter').onchange = loadNotifications;
+
+loadNotifications();
+
+setInterval(() => {
+    if (!document.hidden) loadNotifications();
+}, 30000);
 </script></body></html>

@@ -42,20 +42,8 @@ async def periodic_check(monitor_id: int, url: str, interval_seconds: int):
                     check = CheckResult(monitor_id =monitor_id, status_code=res["status_code"], latency_ms= res["latency_ms"], error = res["error"])
                     session.add(check)
                     await session.flush()
-                    event = await process_incident(session, monitor_id)
+                    await process_incident(session, monitor_id)
 
-            if event is not None:
-                event_name, reason = event
-                try:
-                    await notify_incident(event_name, monitor_id, reason)
-                except httpx.HTTPError:
-                    logger.exception("Webhook delivery failed: monitor_id=%s", monitor_id)
-
-            logger.info(
-                "Check saved: monitor_id=%s status=%s",
-                monitor_id,
-                res["status_code"]
-            )
 
         except IntegrityError:
             logger.warning(

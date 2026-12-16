@@ -54,6 +54,7 @@ class Notification(Base):
         ForeignKey("monitors.id", ondelete="CASCADE")
     )
     event: Mapped[str] = mapped_column(String(50))
+    reason: Mapped[str | None] = mapped_column(String(200), nullable = True)
     status: Mapped[str] = mapped_column(String(20), server_default="PENDING")
     attempts: Mapped[int] = mapped_column(server_default="0")
     error: Mapped[str | None] = mapped_column(String, nullable=True)
