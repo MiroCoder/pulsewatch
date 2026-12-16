@@ -36,10 +36,12 @@ git clone https://github.com/MiroCoder/pulsewatch.git
 cd pulsewatch
 python -m venv .venv
 source .venv/bin/activate
-pip install fastapi uvicorn sqlalchemy "psycopg[binary]" alembic httpx python-dotenv pytest aiosqlite
+python -m pip install -r requirements.txt
 ```
 
-Create a local `.env` file with your database credentials:
+On Windows (PowerShell), use `py -m venv .venv` and `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. You can also activate the environment using `.\.venv\Scripts\Activate.ps1` where permitted.
+
+Copy `.env.example` to `.env` and set your local database credentials:
 
 ```dotenv
 DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/pulsewatch
@@ -56,6 +58,7 @@ Open [the dashboard](http://127.0.0.1:8000/) or [Swagger UI](http://127.0.0.1:80
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
+| GET | /dashboard | Monitor counts, incident count and latest service statuses |
 | GET / POST | /monitors | List or create monitors |
 | GET / PATCH / PUT / DELETE | /monitors/{id} | Read, modify or delete |
 | POST | /monitors/{id}/check | Run a check |

@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from app.services.checker import check_url
 from contextlib import asynccontextmanager
 
-from app.services.incidents import process_incident
+from app.services.incidents import process_incident, is_success
 from app.services.scheduler import start_monitor, stop_monitor, running_tasks, restart_monitor, shutdown_monitors
 
 import asyncio
@@ -486,3 +486,62 @@ async def get_monitors_downtime(monitor_id: int,
         "longest_incident_seconds": longest_incident_seconds
     }
 
+
+@app.get("/dashboard")
+async def get_dashboard(
+    session: AsyncSession = Depends(get_async_db)
+):
+    statement1 = select(func.count(Monitor.id))
+    result1 = await session.execute(statement1)
+    total_monitors = result1.scalar_one()
+
+    statement2 = select(func.count(Monitor.id)).where(Monitor.is_active.is_(True))
+    result2 = await session.execute(statement2)
+    active_monitors = result2.scalar_one()
+
+    statement3 = select(func.count(Monitor.id)).where(Monitor.is_active.is_(False))
+    result3 = await session.execute(statement3)
+    paused_monitors = result3.scalar_one()
+
+    statement4 = select(func.count(Incident.id)).where(Incident.resolved_at.is_(None))
+    result4 = await session.execute(statement4)
+    open_incidents = result4.scalar_one()
+
+    statement = select(Monitor)
+    result = await session.execute(statement)
+    monitors = result.scalars().all()
+
+    dashboard_monitors = []
+    for monitor in monitors:
+        statement = (
+            select(CheckResult)
+            .where(CheckResult.monitor_id == monitor.id)
+            .order_by(CheckResult.checked_at.desc(), CheckResult.id.desc())
+            .limit(1)
+        )
+        result = await session.execute(statement)
+        latest_check = result.scalar_one_or_none()
+
+        if not monitor.is_active:
+            status = "PAUSED"
+        elif latest_check is None:
+            status = "UNKNOWN"
+        elif is_success(latest_check):
+            status = "UP"
+        else:
+            status = "DOWN"
+
+        dashboard_monitors.append({
+            "id": monitor.id,
+            "name": monitor.name,
+            "status": status,
+            "latency_ms": latest_check.latency_ms if latest_check else None
+        })
+
+    return {
+        "total_monitors": total_monitors,
+        "active_monitors": active_monitors,
+        "paused_monitors": paused_monitors,
+        "open_incidents": open_incidents,
+        "monitors": dashboard_monitors
+    }

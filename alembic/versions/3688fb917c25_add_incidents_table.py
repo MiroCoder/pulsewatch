@@ -31,7 +31,7 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index('uq_open_incident_per_monitor', 'incidents', ['monitor_id'], unique=True, postgresql_where=sa.text('resolved_at IS NULL'))
-    op.drop_table('isolation_lab')
+    op.drop_table('isolation_lab', if_exists=True)
     # ### end Alembic commands ###
 
 
