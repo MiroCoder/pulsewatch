@@ -23,4 +23,77 @@ function draw(history){const box=$('chart');box.replaceChildren();const values=h
 async function details(){const m=monitors.find(m=>m.id===selected);$('incidents').replaceChildren();if(!m){$('detail-title').textContent='Response time';$('detail-sub').textContent='Select a monitor to explore its history.';$('latency').textContent='—';draw([]);return}const [stats,incidents]=await Promise.all([api('/monitors/'+m.id+'/stats'),api('/monitors/'+m.id+'/incidents?limit=5')]);$('detail-title').textContent=m.name;$('detail-sub').textContent='Recent response times · '+m.url;$('latency').textContent=stats.average_latency_ms==null?'—':Math.round(stats.average_latency_ms)+' ms';draw(m.history||[]);if(!incidents.length)$('incidents').append(node('p','No recorded incidents.','small'));for(const i of incidents){const item=node('div',undefined,'incident');item.append(node('strong',(i.resolved_at?'Resolved':'Open')+' · '+(i.reason||'Incident')),node('p',new Date(i.started_at).toLocaleString(),'small'));$('incidents').append(item)}}
 async function load(){status('Refreshing…');const data=await api('/monitors');monitors=await Promise.all(data.map(async m=>{const [history,availability]=await Promise.all([api('/monitors/'+m.id+'/history?limit=30'),api('/monitors/'+m.id+'/availability?hours=24')]);return {...m,history,availability}}));if(!monitors.some(m=>m.id===selected))selected=monitors[0]?.id??null;$('active').textContent=monitors.filter(m=>m.is_active).length;$('total').textContent=monitors.length+' configured';const checks=monitors.reduce((n,m)=>n+m.availability.total_checks,0),success=monitors.reduce((n,m)=>n+m.availability.successful_checks,0);$('uptime').textContent=checks?(100*success/checks).toFixed(2)+'%':'—';renderList();await details();status('Updated '+new Date().toLocaleTimeString())}
 $('refresh').onclick=()=>run(load);$('add').onclick=()=>run(async()=>{const urls=await api('/dashboard/trusted-urls');$('urls').replaceChildren(node('option','Choose a URL'));$('urls').firstChild.value='';for(const url of urls){const o=node('option',url);o.value=url;$('urls').append(o)}$('form-error').textContent='';$('dialog').showModal()});$('cancel').onclick=()=>$('dialog').close();$('form').onsubmit=async e=>{e.preventDefault();const submit=e.target.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;const data=Object.fromEntries(new FormData(e.target));data.interval_seconds=Number(data.interval_seconds);try{const m=await api('/monitors','POST',data);selected=m.id;$('dialog').close();e.target.reset();await run(load)}catch(err){$('form-error').textContent=err.message}finally{submit.disabled=false}};run(load);setInterval(()=>{if(!$('dialog').open&&!document.hidden)run(load)},30000);
+const incidentCenter = node('section', undefined, 'panel');
+incidentCenter.style.marginTop = '12px';
+
+incidentCenter.innerHTML = `
+    <div class="heading">
+        <h2>Incident Center</h2>
+        <select id="incident-filter" style="width:auto">
+            <option value="all">All</option>
+            <option value="open">Open</option>
+            <option value="resolved">Resolved</option>
+        </select>
+    </div>
+    <div id="global-incidents"></div>
+`;
+
+$('status').before(incidentCenter);
+
+let incidentRequest = 0;
+
+async function loadGlobalIncidents() {
+    const request = ++incidentRequest;
+    const filter = $('incident-filter').value;
+    const list = $('global-incidents');
+
+    try {
+        const incidents = await api(
+            '/incidents?status=' + filter + '&limit=20'
+        );
+
+        if (request !== incidentRequest) return;
+
+        list.replaceChildren();
+
+        if (!incidents.length) {
+            list.append(node('p', 'No incidents.', 'empty'));
+            return;
+        }
+
+        for (const incident of incidents) {
+            const item = node('div', undefined, 'incident');
+            const state = node('strong', incident.status);
+
+            state.style.color = incident.status === 'OPEN'
+                ? '#a32f22'
+                : '#246848';
+
+            item.append(
+                node('strong', incident.monitor_name),
+                node('p', incident.reason || 'Incident'),
+                state,
+                node('p', new Date(incident.started_at)
+                    .toLocaleString(), 'small')
+            );
+
+            list.append(item);
+        }
+    } catch (error) {
+        if (request === incidentRequest) {
+            list.replaceChildren(
+                node('p', error.message, 'error')
+            );
+        }
+    }
+}
+
+$('incident-filter').onchange = loadGlobalIncidents;
+
+loadGlobalIncidents();
+
+setInterval(() => {
+    if (!document.hidden) loadGlobalIncidents();
+}, 30000);
+
 </script></body></html>

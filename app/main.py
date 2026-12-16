@@ -545,3 +545,70 @@ async def get_dashboard(
         "open_incidents": open_incidents,
         "monitors": dashboard_monitors
     }
+
+@app.get("/incidents")
+async def get_all_incidents(
+    status: Literal["all", "open", "resolved"] = "all",
+    limit: int = Query(20, ge=1, le=100),
+    session: AsyncSession = Depends(get_async_db)
+):
+    statement = select(Incident, Monitor.name).join(Monitor, Incident.monitor_id == Monitor.id)
+
+
+    if status == "open":
+        statement = statement.where(Incident.resolved_at.is_(None))
+
+    elif status == "resolved":
+        statement = statement.where(Incident.resolved_at.is_not(None))
+
+    statement = statement.order_by(Incident.started_at.desc(), Incident.id.desc()).limit(limit)
+    result = await session.execute(statement)
+    rows = result.all()
+
+    incidents = []
+
+    for incident, monitor_name in rows:
+        incidents.append({
+            "id": incident.id,
+            "monitor_id": incident.monitor_id,
+            "monitor_name": monitor_name,
+            "reason": incident.reason,
+            "started_at": incident.started_at,
+            "resolved_at": incident.resolved_at,
+            "status": "OPEN" if incident.resolved_at is None else "RESOLVED"
+        })
+
+    return incidents
+
+@app.get("/notifications")
+async def get_notifications(
+    status: Literal["all", "pending", "delivered", "failed"] = "all",
+    limit: int = Query(20, ge=1, le=100),
+    session: AsyncSession = Depends(get_async_db)
+):
+    statement = select(Notification, Monitor.name).join(
+        Monitor, Notification.monitor_id == Monitor.id
+    )
+
+    if status != "all":
+        statement = statement.where(Notification.status == status.upper())
+
+    statement = statement.order_by(Notification.created_at.desc(), Notification.id.desc()).limit(limit)
+    result = await session.execute(statement)
+    rows = result.all()
+
+    notifications = []
+
+    for notification, monitor_name in rows:
+        notifications.append({
+            "id": notification.id,
+            "monitor_id": notification.monitor_id,
+            "monitor_name": monitor_name,
+            "event": notification.event,
+            "status": notification.status,
+            "attempts": notification.attempts,
+            "error": notification.error,
+            "created_at": notification.created_at
+        })
+
+    return notifications
