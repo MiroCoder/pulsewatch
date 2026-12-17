@@ -3,11 +3,11 @@ from pathlib import Path
 from fastapi.responses import FileResponse
 
 from fastapi import FastAPI, HTTPException, Depends, Query
-from pydantic import BaseModel, HttpUrl, Field, ConfigDict
+from pydantic import BaseModel, HttpUrl, Field, ConfigDict, EmailStr
 
 from app.database import engine, get_db, get_async_db, get_repeatable_db
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.models import Monitor, CheckResult, Incident, Notification
+from app.models import Monitor, CheckResult, Incident, Notification, User
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -16,7 +16,8 @@ from app.services.checker import check_url
 from contextlib import asynccontextmanager
 
 from app.services.incidents import process_incident, is_success
-from app.services.scheduler import start_monitor, stop_monitor, running_tasks, restart_monitor, shutdown_monitors
+from app.services.scheduler import start_monitor, stop_monitor, running_tasks, restart_monitor, shutdown_monitors, notification_worker
+from app.services.security import hash_password
 
 import asyncio
 from typing import Literal
@@ -43,6 +44,10 @@ class IncidentRead(BaseModel):
     reason: str | None
 
     model_config = ConfigDict(from_attributes=True)
+
+class UserRegister(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=12, max_length=128)
 
 
 @asynccontextmanager
@@ -71,10 +76,15 @@ async def lifespan(app: FastAPI):
 
     # tasks = [running_tasks[mid] for mid in started_ids]
     #
+    notify_worker = asyncio.create_task(notification_worker())
     try:
         yield
     finally:
+        notify_worker.cancel()
+
+        await asyncio.gather(notify_worker, return_exceptions=True)
         await shutdown_monitors()
+
     #     for monitor_id in started_ids:
     #         stop_monitor(monitor_id)
     #
@@ -612,3 +622,29 @@ async def get_notifications(
         })
 
     return notifications
+
+
+@app.post("/auth/register", status_code=201)
+async def register(
+    data: UserRegister,
+    session: AsyncSession = Depends(get_async_db)
+):
+    statement = select(User).where(User.email == data.email)
+    user = await session.scalar(statement)
+
+    if user is not None:
+        raise HTTPException(409)
+
+    password_hash = await asyncio.to_thread(
+        hash_password, data.password
+    )
+
+    user = User(email=user.email, password_hash= password_hash)
+
+    session.add(user)
+    await session.commit(user)
+    await session.refresh(user)
+
+    return {"id": user.id, "email": user.email,
+            "is_active": user.is_active,
+            "created_at": user.created_at}
