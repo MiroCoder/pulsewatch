@@ -17,10 +17,6 @@ async def check_url(url: str, client: httpx.AsyncClient):
         }
     async with check_semaphore:
 
-        async with httpx.AsyncClient(timeout=5.0,
-                follow_redirects=False,
-                trust_env=False
-            ) as client:
             start = time.perf_counter()
 
             try:
