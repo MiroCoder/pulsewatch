@@ -16,8 +16,9 @@ from app.services.checker import check_url
 from contextlib import asynccontextmanager
 
 from app.services.incidents import process_incident, is_success
-from app.services.scheduler import start_monitor, stop_monitor, running_tasks, restart_monitor, shutdown_monitors, notification_worker
+from app.services.scheduler import start_monitor, stop_monitor, running_tasks, restart_monitor, shutdown_monitors
 from app.services.security import hash_password
+from app.services.notification_worker import notification_worker
 
 import asyncio
 from typing import Literal
@@ -48,6 +49,15 @@ class IncidentRead(BaseModel):
 class UserRegister(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=128)
+
+class UserRead(BaseModel):
+    id: int
+    email: EmailStr
+    is_active: bool
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
 
 
 @asynccontextmanager
@@ -624,7 +634,7 @@ async def get_notifications(
     return notifications
 
 
-@app.post("/auth/register", status_code=201)
+@app.post("/auth/register", status_code=201, response_model=UserRead)
 async def register(
     data: UserRegister,
     session: AsyncSession = Depends(get_async_db)
@@ -633,18 +643,21 @@ async def register(
     user = await session.scalar(statement)
 
     if user is not None:
-        raise HTTPException(409)
+        raise HTTPException(409, detail="Email already registered")
 
     password_hash = await asyncio.to_thread(
         hash_password, data.password
     )
 
-    user = User(email=user.email, password_hash= password_hash)
+    user = User(email=data.email, password_hash= password_hash)
 
-    session.add(user)
-    await session.commit(user)
+    try:
+
+        session.add(user)
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(409, detail="Email already registered")
     await session.refresh(user)
 
-    return {"id": user.id, "email": user.email,
-            "is_active": user.is_active,
-            "created_at": user.created_at}
+    return user

@@ -7,3 +7,5 @@ python-dotenv
 httpx
 pytest
 aiosqlite
+argon2-cffi
+email-validator
