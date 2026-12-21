@@ -14,6 +14,7 @@ class Monitor(Base):
     interval_seconds: Mapped[int] = mapped_column(nullable = False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable = False, server_default=true())
     checks : Mapped[list["CheckResult"]] = relationship(back_populates="monitor", cascade= "all, delete-orphan")
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable = False, index= True)
 
 class CheckResult(Base):
     __tablename__ = "check_results"
