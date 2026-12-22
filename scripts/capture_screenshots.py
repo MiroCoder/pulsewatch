@@ -16,9 +16,13 @@ LATENCIES = [89, 92, 83, 106, 96, 91, 128, 103, 95, 92, 115, 99, 87, 94, 103, 90
 def respond(route):
     path = route.request.url.split("pulsewatch.test", 1)[-1].split("?")[0]
     if path == "/":
-        route.fulfill(status=200, content_type="text/html", body=(ROOT / "app/static/dashboard.html").read_text())
+        route.fulfill(status=200, content_type="text/html", body=(ROOT / "app/static/dashboard.html").read_text(encoding="utf-8"))
         return
-    if path == "/monitors":
+    if path == "/auth/login":
+        data = {"access_token": "demo-token", "token_type": "bearer"}
+    elif path in ("/incidents", "/notifications"):
+        data = []
+    elif path == "/monitors":
         data = MONITORS
     elif path == "/dashboard/trusted-urls":
         data = URLS
@@ -48,6 +52,9 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 1440, "height": 1000}, device_scale_factor=1, timezone_id="UTC")
     page.route("https://pulsewatch.test/**", respond)
     page.goto("https://pulsewatch.test/")
+    page.get_by_label("Email").fill("demo@example.com")
+    page.get_by_label("Password").fill("DemoPassword123!")
+    page.get_by_role("button", name="Sign in", exact=True).click()
     page.wait_for_function("document.querySelector('#status').textContent.startsWith('Updated')")
     page.screenshot(path=OUT / "dashboard.png", full_page=True)
     page.get_by_role("button", name="+ Add monitor").click()
