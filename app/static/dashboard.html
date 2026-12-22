@@ -2,27 +2,59 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PulseWatch — Stay in sync</title>
 <style>
 :root{color-scheme:light;--ink:#293b32;--muted:#70675e;--accent:#bb4b16;--line:#fff8;--glass:#fff9;--green:#246848}*{box-sizing:border-box}body{margin:0;min-height:100vh;font:15px/1.5 system-ui,-apple-system,sans-serif;color:var(--ink);background:radial-gradient(ellipse at 87% 35%,#fff2b7 0,transparent 42%),radial-gradient(ellipse at 13% 7%,#ae7773,transparent 53%),linear-gradient(145deg,#d9a39a,#f8d7ba 45%,#eac3a1 78%,#a78e7c);background-attachment:fixed;padding:clamp(12px,4vw,56px)}button,input,select{font:inherit}button,a,input,select{outline-offset:4px}button{cursor:pointer;color:inherit}a{color:inherit;text-decoration:none}.shell{max-width:1220px;margin:auto;padding:clamp(16px,4vw,52px);border:1px solid #fff9;border-radius:32px;background:linear-gradient(145deg,#fff5,#fff2);box-shadow:0 20px 70px #62443626,inset 0 0 0 5px #fff2;backdrop-filter:blur(16px)}nav{display:flex;align-items:center;gap:24px;width:max-content;max-width:100%;margin:auto;padding:9px 10px 9px 18px;border-radius:40px;background:#fff5;border:1px solid #fff9;box-shadow:0 5px 16px #805a4920}.brand{font-size:19px;font-weight:650;letter-spacing:-.7px}.brand i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#32704d;margin-right:8px;box-shadow:0 0 0 4px #32704d22}.pill,.action{border:1px solid #fff9;border-radius:30px;background:#fff6;padding:8px 15px;white-space:nowrap}.primary{background:linear-gradient(#f87c2a,#d84e13);color:#fff;border:1px solid #ffbd80;box-shadow:0 4px 13px #d65b2c35;font-weight:600}.hero{text-align:center;padding:47px 0 30px}.eyebrow{font-size:11px;letter-spacing:.19em;text-transform:uppercase;color:var(--muted);font-weight:650}h1{font-size:clamp(44px,7vw,88px);line-height:1.04;letter-spacing:-.065em;font-weight:500;margin:13px 0}h2{font-size:19px;font-weight:600;letter-spacing:-.4px;margin:0}p{margin:7px 0;color:var(--muted)}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.panel{background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 6px 22px #7657430a}.metric strong{display:block;font-size:clamp(25px,4vw,38px);font-weight:500;letter-spacing:-1.6px}.metric span,.small{font-size:12px;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-top:12px}.heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}.monitor{display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid #77583e16}.monitor:first-child{border-top:0}.monitor .info{flex:1;min-width:0}.info strong,.info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.info small{color:var(--muted)}.dot{width:9px;height:9px;flex-shrink:0;border-radius:50%;background:#9e9288}.dot.up{background:#318359}.dot.down{background:#bd4a35}.selected{background:#fff5;border-radius:12px}.select-monitor{border:0;background:transparent;text-align:left;padding:0;min-width:0;width:100%}.tools{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.tools button{padding:5px 9px;font-size:12px}.chart{width:100%;height:auto;display:block;margin:12px 0}.incident{border-top:1px solid #77583e16;padding:10px 0;font-size:13px;overflow-wrap:anywhere}.status{min-height:24px;text-align:center;margin-top:12px;font-size:13px;color:var(--muted)}.error{color:#a32f22}.empty{padding:22px 0;color:var(--muted)}dialog{border:1px solid #fff;border-radius:24px;background:#f8e4d8;color:var(--ink);width:min(440px,92vw);padding:26px;box-shadow:0 20px 80px #49372b55}dialog::backdrop{background:#513b3266;backdrop-filter:blur(5px)}label{display:block;margin:12px 0}input,select{width:100%;border:1px solid #fff;background:#fff9;padding:11px;border-radius:12px;color:var(--ink)}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}button:disabled{opacity:.55;cursor:wait}footer{text-align:center;font-size:12px;color:var(--muted);margin-top:24px}@media(max-width:800px){.layout{grid-template-columns:1fr}.hero{padding:32px 0 24px}nav{gap:12px}.panel{padding:15px}}@media(max-width:480px){.metrics{grid-template-columns:1fr}.metric strong{font-size:28px}.monitor{flex-wrap:wrap}.tools{margin-left:auto}nav a{font-size:12px}.shell{border-radius:23px}}
+[hidden]{display:none!important}.auth-panel{max-width:440px;margin:0 auto}.auth-panel .dialog-actions{flex-wrap:wrap}.auth-panel h2{margin-bottom:6px}.auth-panel .status{text-align:left;margin-top:8px}#sign-out{font-size:13px}nav{flex-wrap:wrap;justify-content:center}
 </style></head>
-<body><main class="shell"><nav><a class="brand" href="/"><i></i>PulseWatch</a><a href="#monitors">Monitors</a><a class="pill" href="/docs">API</a></nav>
+<body><main class="shell"><nav><a class="brand" href="/"><i></i>PulseWatch</a><a href="#monitors">Monitors</a><a class="pill" href="/docs">API</a><button type="button" class="pill" id="sign-out" hidden>Sign out</button></nav>
 <section class="hero"><div class="eyebrow">Infrastructure · in focus</div><h1>Stay in sync.</h1><p>A calmer view of your digital infrastructure.</p></section>
+<section class="panel auth-panel" id="auth-panel" aria-labelledby="auth-title">
+<h2 id="auth-title">Sign in</h2><p id="auth-hint">Sign in to manage your monitors.</p>
+<form id="auth-form">
+<label>Email<input id="auth-email" name="email" type="email" autocomplete="username" required maxlength="254"></label>
+<label>Password<input id="auth-password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+<div id="auth-error" class="status error" role="alert"></div>
+<div class="dialog-actions"><button type="button" class="pill" id="auth-toggle">Create account</button><button type="submit" class="pill primary" id="auth-submit">Sign in</button></div>
+</form>
+</section>
+<div id="dashboard" hidden>
 <section class="metrics" aria-label="Overview"><div class="panel metric"><span>Active monitors</span><strong id="active">—</strong><span id="total">Loading</span></div><div class="panel metric"><span>Successful checks · 24h</span><strong id="uptime">—</strong><span>Across all monitors</span></div><div class="panel metric"><span>Selected monitor latency</span><strong id="latency">—</strong><span>All recorded checks</span></div></section>
 <div class="layout"><section class="panel" id="monitors"><div class="heading"><h2>Your monitors</h2><button class="pill primary" id="add">+ Add monitor</button></div><div id="list" aria-live="polite"></div></section>
-<section class="panel"><div class="heading"><h2 id="detail-title">Response time</h2><button class="pill" id="refresh">Refresh</button></div><p class="small" id="detail-sub">Select a monitor to explore its history.</p><div id="chart"></div><div class="heading"><h2>Recent incidents</h2></div><div id="incidents"></div></section></div><div id="status" class="status" role="status"></div><footer>PulseWatch · Live API data · <a href="/docs">API documentation</a></footer></main>
+<section class="panel"><div class="heading"><h2 id="detail-title">Response time</h2><button class="pill" id="refresh">Refresh</button></div><p class="small" id="detail-sub">Select a monitor to explore its history.</p><div id="chart"></div><div class="heading"><h2>Recent incidents</h2></div><div id="incidents"></div></section></div><div id="status" class="status" role="status"></div></div><footer>PulseWatch · Live API data · <a href="/docs">API documentation</a></footer></main>
 <dialog id="dialog"><form id="form"><h2>New monitor</h2><label>Name<input name="name" required maxlength="120" placeholder="Production API"></label><label>Trusted URL<select name="url" required id="urls"><option value="">Choose a URL</option></select></label><label>Check interval (seconds)<input name="interval_seconds" type="number" min="1" value="60" required></label><p class="small">Only URLs approved by the backend can be monitored.</p><div id="form-error" class="error" role="alert"></div><div class="dialog-actions"><button type="button" class="pill" id="cancel">Cancel</button><button type="submit" class="pill primary">Create monitor</button></div></form></dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-let monitors=[],selected=null, busy=false;
+let monitors=[],selected=null, busy=false, accessToken=null, registering=false;
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el}
-async function api(path,method='GET',data){const r=await fetch(path,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});if(!r.ok){let msg='Request failed ('+r.status+')';try{const e=await r.json();if(typeof e.detail==='string')msg=e.detail}catch{}throw Error(msg)}return r.status===204?null:r.json()}
+async function api(path,method='GET',data){
+    const isAuth=path==='/auth/login'||path==='/auth/register';
+    const token=accessToken;
+    const headers={};
+    if(data!==undefined)headers['Content-Type']='application/json';
+    if(!isAuth){
+        if(!token)throw Error('Sign in to continue.');
+        headers.Authorization='Bearer '+token;
+    }
+    const r=await fetch(path,{method,headers,cache:'no-store',body:data===undefined?undefined:JSON.stringify(data)});
+    if(!isAuth&&token!==accessToken)throw Error('Session changed.');
+    if(!r.ok){
+        let msg='Request failed ('+r.status+')';
+        try{const e=await r.json();if(typeof e.detail==='string')msg=e.detail;else if(Array.isArray(e.detail))msg=e.detail.map(i=>i.msg).join('; ')}catch{}
+        if(!isAuth&&r.status===401){
+            resetSession('Your session expired. Please sign in again.');
+            throw Error('Your session expired.');
+        }
+        throw Error(msg);
+    }
+    return r.status===204?null:r.json();
+}
 function status(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
 function button(text,action){const b=node('button',text,'pill');b.type='button';b.onclick=()=>run(action);return b}
-async function run(action){if(busy)return;busy=true;try{await action()}catch(e){status(e.message,true)}finally{busy=false}}
+async function run(action){if(busy||!accessToken)return;busy=true;try{await action()}catch(e){if(accessToken)status(e.message,true)}finally{busy=false}}
 function renderList(){const list=$('list');list.replaceChildren();if(!monitors.length){list.append(node('p','No monitors yet. Add one to get started.','empty'));return}for(const m of monitors){const row=node('div',undefined,'monitor'+(m.id===selected?' selected':''));const last=m.history?.[0];let state=!m.is_active?'Paused':!last?'Pending':!last.error&&last.status_code>=200&&last.status_code<300?'Up':'Down';const dot=node('span',undefined,'dot '+state.toLowerCase());dot.title=state;const info=node('div',undefined,'info');const pick=node('button',undefined,'select-monitor');pick.append(node('strong',m.name),node('small',m.url+' · '+state));pick.onclick=()=>run(async()=>{selected=m.id;renderList();await details()});info.append(pick);const tools=node('div',undefined,'tools');if(m.is_active)tools.append(button('Check',async()=>{await api('/monitors/'+m.id+'/check','POST');await load()}));tools.append(button(m.is_active?'Pause':'Resume',async()=>{await api('/monitors/'+m.id,'PATCH',{is_active:!m.is_active});await load()}),button('Delete',async()=>{if(confirm('Delete '+m.name+' and its history?')){await api('/monitors/'+m.id,'DELETE');await load()}}));row.append(dot,info,tools);list.append(row)}}
 function draw(history){const box=$('chart');box.replaceChildren();const values=history.slice().reverse().filter(x=>x.latency_ms!==null&&Number.isFinite(Number(x.latency_ms))).map(x=>Number(x.latency_ms));if(!values.length){box.append(node('p','No response-time data yet.','empty'));return}const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 360 130');svg.setAttribute('class','chart');svg.setAttribute('role','img');svg.setAttribute('aria-label','Recent response times in milliseconds');const max=Math.max(1,...values);function line(x1,y1,x2,y2){const el=document.createElementNS(ns,'line');for(const [k,v] of Object.entries({x1,y1,x2,y2,stroke:'#947e6a','stroke-opacity':'.22'}))el.setAttribute(k,v);svg.append(el)}[15,65,115].forEach(y=>line(12,y,348,y));const points=values.map((v,i)=>[values.length===1?180:12+i*336/(values.length-1),115-v/max*100]);if(points.length>1){const path=document.createElementNS(ns,'polyline');path.setAttribute('points',points.map(p=>p.join(',')).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#b94d20');path.setAttribute('stroke-width','2.5');svg.append(path)}for(const [x,y] of points){const c=document.createElementNS(ns,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r','2.8');c.setAttribute('fill','#b94d20');svg.append(c)}box.append(svg,node('p','Last '+values.length+' recorded latencies · Peak '+Math.round(max)+' ms','small'))}
 async function details(){const m=monitors.find(m=>m.id===selected);$('incidents').replaceChildren();if(!m){$('detail-title').textContent='Response time';$('detail-sub').textContent='Select a monitor to explore its history.';$('latency').textContent='—';draw([]);return}const [stats,incidents]=await Promise.all([api('/monitors/'+m.id+'/stats'),api('/monitors/'+m.id+'/incidents?limit=5')]);$('detail-title').textContent=m.name;$('detail-sub').textContent='Recent response times · '+m.url;$('latency').textContent=stats.average_latency_ms==null?'—':Math.round(stats.average_latency_ms)+' ms';draw(m.history||[]);if(!incidents.length)$('incidents').append(node('p','No recorded incidents.','small'));for(const i of incidents){const item=node('div',undefined,'incident');item.append(node('strong',(i.resolved_at?'Resolved':'Open')+' · '+(i.reason||'Incident')),node('p',new Date(i.started_at).toLocaleString(),'small'));$('incidents').append(item)}}
 async function load(){status('Refreshing…');const data=await api('/monitors');monitors=await Promise.all(data.map(async m=>{const [history,availability]=await Promise.all([api('/monitors/'+m.id+'/history?limit=30'),api('/monitors/'+m.id+'/availability?hours=24')]);return {...m,history,availability}}));if(!monitors.some(m=>m.id===selected))selected=monitors[0]?.id??null;$('active').textContent=monitors.filter(m=>m.is_active).length;$('total').textContent=monitors.length+' configured';const checks=monitors.reduce((n,m)=>n+m.availability.total_checks,0),success=monitors.reduce((n,m)=>n+m.availability.successful_checks,0);$('uptime').textContent=checks?(100*success/checks).toFixed(2)+'%':'—';renderList();await details();status('Updated '+new Date().toLocaleTimeString())}
-$('refresh').onclick=()=>run(load);$('add').onclick=()=>run(async()=>{const urls=await api('/dashboard/trusted-urls');$('urls').replaceChildren(node('option','Choose a URL'));$('urls').firstChild.value='';for(const url of urls){const o=node('option',url);o.value=url;$('urls').append(o)}$('form-error').textContent='';$('dialog').showModal()});$('cancel').onclick=()=>$('dialog').close();$('form').onsubmit=async e=>{e.preventDefault();const submit=e.target.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;const data=Object.fromEntries(new FormData(e.target));data.interval_seconds=Number(data.interval_seconds);try{const m=await api('/monitors','POST',data);selected=m.id;$('dialog').close();e.target.reset();await run(load)}catch(err){$('form-error').textContent=err.message}finally{submit.disabled=false}};run(load);setInterval(()=>{if(!$('dialog').open&&!document.hidden)run(load)},30000);
+$('refresh').onclick=()=>run(load);$('add').onclick=()=>run(async()=>{const urls=await api('/dashboard/trusted-urls');$('urls').replaceChildren(node('option','Choose a URL'));$('urls').firstChild.value='';for(const url of urls){const o=node('option',url);o.value=url;$('urls').append(o)}$('form-error').textContent='';$('dialog').showModal()});$('cancel').onclick=()=>$('dialog').close();$('form').onsubmit=async e=>{e.preventDefault();const submit=e.target.querySelector('[type=submit]');if(submit.disabled)return;submit.disabled=true;const data=Object.fromEntries(new FormData(e.target));data.interval_seconds=Number(data.interval_seconds);try{const m=await api('/monitors','POST',data);selected=m.id;$('dialog').close();e.target.reset();await run(load)}catch(err){$('form-error').textContent=err.message}finally{submit.disabled=false}};
 const incidentCenter = node('section', undefined, 'panel');
 incidentCenter.style.marginTop = '12px';
 
@@ -90,11 +122,7 @@ async function loadGlobalIncidents() {
 
 $('incident-filter').onchange = loadGlobalIncidents;
 
-loadGlobalIncidents();
 
-setInterval(() => {
-    if (!document.hidden) loadGlobalIncidents();
-}, 30000);
 
     const notificationCenter = node('section', undefined, 'panel');
 notificationCenter.style.marginTop = '12px';
@@ -173,9 +201,63 @@ async function loadNotifications() {
 
 $('notification-filter').onchange = loadNotifications;
 
-loadNotifications();
-
-setInterval(() => {
-    if (!document.hidden) loadNotifications();
-}, 30000);
+function setAuthMode(mode){
+    registering=mode;
+    $('auth-title').textContent=mode?'Create account':'Sign in';
+    $('auth-hint').textContent=mode?'Use a password of at least 12 characters.':'Sign in to manage your monitors.';
+    $('auth-submit').textContent=mode?'Create account':'Sign in';
+    $('auth-toggle').textContent=mode?'Back to sign in':'Create account';
+    $('auth-password').autocomplete=mode?'new-password':'current-password';
+    $('auth-password').minLength=mode?12:0;
+    $('auth-error').textContent='';
+}
+function resetSession(message=''){
+    accessToken=null;
+    monitors=[];selected=null;
+    incidentRequest++;notificationRequest++;
+    if($('dialog').open)$('dialog').close();
+    $('dashboard').hidden=true;
+    $('sign-out').hidden=true;
+    $('auth-panel').hidden=false;
+    for(const id of ['list','chart','incidents','global-incidents','notification-list'])$(id).replaceChildren();
+    for(const id of ['active','uptime','latency'])$(id).textContent='—';
+    $('total').textContent='Loading';
+    $('detail-title').textContent='Response time';
+    $('detail-sub').textContent='Select a monitor to explore its history.';
+    status('');
+    $('auth-form').reset();
+    setAuthMode(false);
+    $('auth-error').textContent=message;
+}
+function refreshAll(){
+    if(!accessToken)return;
+    run(load);
+    loadGlobalIncidents();
+    loadNotifications();
+}
+$('auth-toggle').onclick=()=>setAuthMode(!registering);
+$('sign-out').onclick=()=>resetSession();
+$('auth-form').onsubmit=async e=>{
+    e.preventDefault();
+    const submit=$('auth-submit'),toggle=$('auth-toggle');
+    if(submit.disabled)return;
+    submit.disabled=true;toggle.disabled=true;
+    $('auth-error').textContent='';
+    const credentials=Object.fromEntries(new FormData(e.target));
+    try{
+        if(registering)await api('/auth/register','POST',credentials);
+        const result=await api('/auth/login','POST',credentials);
+        if(!result.access_token)throw Error('No access token returned.');
+        accessToken=result.access_token;
+        e.target.reset();
+        $('auth-panel').hidden=true;
+        $('sign-out').hidden=false;
+        $('dashboard').hidden=false;
+        refreshAll();
+    }catch(error){$('auth-error').textContent=error.message}
+    finally{submit.disabled=false;toggle.disabled=false}
+};
+setInterval(()=>{
+    if(accessToken&&!$('dialog').open&&!document.hidden)refreshAll();
+},30000);
 </script></body></html>
