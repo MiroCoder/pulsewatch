@@ -43,7 +43,7 @@ Python 3.11+ · FastAPI · asyncio · HTTPX · SQLAlchemy 2 · PostgreSQL · Psy
 
 ## Quick start
 
-Create a PostgreSQL database and user, then clone and install the project:
+Create a **fresh** PostgreSQL database and user, then clone and install the project:
 
 ```bash
 git clone https://github.com/MiroCoder/pulsewatch.git
@@ -69,6 +69,8 @@ Generate your JWT secret with `python -c "import secrets; print(secrets.token_he
 alembic upgrade head
 python -m uvicorn app.main:app --reload
 ```
+
+When upgrading from the pre-authentication schema, existing monitors and their history are preserved under a disabled legacy account and paused; assign them to the intended user explicitly before reactivating them. If you have manually altered your local schema, inspect the migration state before upgrading.
 
 Open [the dashboard](http://127.0.0.1:8000/) to register or sign in, or explore the [Swagger API documentation](http://127.0.0.1:8000/docs).
 
