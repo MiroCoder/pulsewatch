@@ -30,8 +30,8 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(b
 
     return user
 
-async def get_owner_monitor(monitor_id: int, session: AsyncSession = Depends(get_async_db), user: User = Depends(get_current_user)):
-    statement = select(Monitor).where(Monitor.id == monitoir_id, Monitor.owner_id == user.id)
+async def get_owned_monitor(monitor_id: int, session: AsyncSession = Depends(get_async_db), user: User = Depends(get_current_user)):
+    statement = select(Monitor).where(Monitor.id == monitor_id, Monitor.owner_id == user.id)
     res = await session.scalar(statement)
 
     if res is None:

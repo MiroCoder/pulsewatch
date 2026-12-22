@@ -8,13 +8,33 @@ from app.services.scheduler import running_tasks, shutdown_monitors
 
 client = TestClient(app)
 
+@pytest.fixture(autouse=True)
+def authenticate_client(setup_database):
+    credentials = {
+        "email": "monitor-tests@gmail.com",
+        "password": "TestPassword123!"
+    }
+
+    response = client.post("/auth/register", json=credentials)
+    assert response.status_code == 201
+
+    response = client.post("/auth/login", json=credentials)
+    assert response.status_code == 200
+
+    token = response.json()["access_token"]
+    client.headers["Authorization"] = f"Bearer {token}"
+
+    yield
+
+    client.headers.pop("Authorization", None)
+
 def test_create_monitor():
-    response = client.post("/monitors", json = {"name": "Google", "url" : "https://google.com", "interval_seconds" : 60})
+    response = client.post("/monitors", json = {"name": "Google", "url" : "https://github.com", "interval_seconds" : 60})
     data = response.json()
 
     assert response.status_code == 201
     assert data["name"] == "Google"
-    assert data["url"] == "https://google.com/"
+    assert data["url"] == "https://github.com/"
     assert data["interval_seconds"] == 60
     assert isinstance(data["id"],int)
 
@@ -63,7 +83,7 @@ def test_post_validation(interval):
     response = client.post("/monitors", json={"name": "Invalid", "url": "https://example.com", "interval_seconds": interval})
     assert response.status_code == 422
 
-async def fake_check_url(url):
+async def fake_check_url(url, client):
     return {
         "status_code": 200,
         "latency_ms": 42.5,

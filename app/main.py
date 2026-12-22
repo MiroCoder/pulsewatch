@@ -20,6 +20,7 @@ from app.services.scheduler import start_monitor, stop_monitor, running_tasks, r
 from app.services.security import hash_password
 from app.services.notification_worker import notification_worker
 
+import httpx
 import asyncio
 from typing import Literal
 
@@ -234,19 +235,25 @@ async def delete_monitor(session: AsyncSession = Depends(get_async_db), monitor:
 
 @app.post("/monitors/{monitor_id}/check")
 async def check_monitor(monitor: Monitor = Depends(get_owned_monitor), session: AsyncSession = Depends(get_async_db)):
-    async with session.begin():
+    if not monitor.is_active:
+        raise HTTPException(409, detail="Monitor is paused")
 
-        if not monitor.is_active:
-            raise HTTPException(409, detail="Monitor is paused")
+    monitor_id = monitor.id
+    url = str(monitor.url)
 
-        url = str(monitor.url)
+    await session.rollback()
 
-    res = await check_url(url)
+    async with httpx.AsyncClient(
+        timeout=5.0,
+        follow_redirects=False,
+        trust_env=False
+    ) as client:
+        res = await check_url(url, client)
 
     try:
         async with session.begin():
                 lock_stmt = (
-                    select(Monitor.id).where(Monitor.id == monitor.id).with_for_update())
+                    select(Monitor.id).where(Monitor.id == monitor_id).with_for_update())
 
                 result = await session.execute(lock_stmt)
                 locked_id = result.scalar_one_or_none()
@@ -254,7 +261,7 @@ async def check_monitor(monitor: Monitor = Depends(get_owned_monitor), session: 
                 if locked_id is None:
                     raise HTTPException(404, detail="Monitor deleted")
 
-                check_result = CheckResult(monitor_id=monitor.id,
+                check_result = CheckResult(monitor_id=monitor_id,
                                            status_code=res["status_code"],
                                            latency_ms=res["latency_ms"],
                                            error=res["error"]
@@ -262,7 +269,7 @@ async def check_monitor(monitor: Monitor = Depends(get_owned_monitor), session: 
                 session.add(check_result)
                 await session.flush()
 
-                await process_incident(session, monitor.id)
+                await process_incident(session, monitor_id)
 
                 check_id = check_result.id
     except IntegrityError:
@@ -270,7 +277,7 @@ async def check_monitor(monitor: Monitor = Depends(get_owned_monitor), session: 
         detail="Could not save check due to a database conflict"
     )
 
-    return {"monitor_id": monitor.id,
+    return {"monitor_id": monitor_id,
             "check_id": check_id,
             "status_code": res["status_code"],
             "latency_ms": res["latency_ms"],
