@@ -485,36 +485,68 @@ async def get_dashboard(
     session: AsyncSession = Depends(get_async_db),
     user: User = Depends(get_current_user)
 ):
-    statement1 = select(func.count(Monitor.id)).where(Monitor.owner_id == user.id)
-    result1 = await session.execute(statement1)
-    total_monitors = result1.scalar_one()
+    # Fetch user monitors
+    statement = select(Monitor).where(
+        Monitor.owner_id == user.id
+    )
+    result = await session.scalars(statement)
+    monitors = result.all()
 
-    statement2 = select(func.count(Monitor.id)).where(Monitor.owner_id == user.id, Monitor.is_active.is_(True))
-    result2 = await session.execute(statement2)
-    active_monitors = result2.scalar_one()
+    # Calculate monitor statistics
+    total_monitors = len(monitors)
+    active_monitors = sum(m.is_active for m in monitors)
+    paused_monitors = total_monitors - active_monitors
 
-    statement3 = select(func.count(Monitor.id)).where(Monitor.owner_id == user.id, Monitor.is_active.is_(False))
-    result3 = await session.execute(statement3)
-    paused_monitors = result3.scalar_one()
+    # Count open incidents
+    statement = (
+        select(func.count(Incident.id))
+        .join(Monitor, Monitor.id == Incident.monitor_id)
+        .where(
+            Monitor.owner_id == user.id,
+            Incident.resolved_at.is_(None)
+        )
+    )
+    open_incidents = await session.scalar(statement)
 
-    statement4 = select(func.count(Incident.id)).where(Monitor.owner_id == user.id,Incident.resolved_at.is_(None))
-    result4 = await session.execute(statement4)
-    open_incidents = result4.scalar_one()
+    # Rank checks by timestamp within each monitor
+    monitor_ids = [monitor.id for monitor in monitors]
 
-    statement = select(Monitor).where(Monitor.owner_id == user.id)
-    result = await session.execute(statement)
-    monitors = result.scalars().all()
+    statement_latest = (
+        select(
+            CheckResult.id,
+            func.row_number().over(
+                partition_by=CheckResult.monitor_id,
+                order_by=[
+                    CheckResult.checked_at.desc(),
+                    CheckResult.id.desc()
+                ]
+            ).label("rn")
+        )
+        .where(CheckResult.monitor_id.in_(monitor_ids))
+        .subquery()
+    )
+
+    # Fetch the latest check for each monitor
+    statement_checks = (
+        select(CheckResult)
+        .join(
+            statement_latest,
+            CheckResult.id == statement_latest.c.id
+        )
+        .where(statement_latest.c.rn == 1)
+    )
+
+    result = await session.scalars(statement_checks)
+    checks = result.all()
+
+    checks_by_monitor = {
+        check.monitor_id: check for check in checks
+    }
 
     dashboard_monitors = []
+
     for monitor in monitors:
-        statement = (
-            select(CheckResult)
-            .where(CheckResult.monitor_id == monitor.id)
-            .order_by(CheckResult.checked_at.desc(), CheckResult.id.desc())
-            .limit(1)
-        )
-        result = await session.execute(statement)
-        latest_check = result.scalar_one_or_none()
+        latest_check = checks_by_monitor.get(monitor.id)
 
         if not monitor.is_active:
             status = "PAUSED"
@@ -529,7 +561,9 @@ async def get_dashboard(
             "id": monitor.id,
             "name": monitor.name,
             "status": status,
-            "latency_ms": latest_check.latency_ms if latest_check else None
+            "latency_ms": (
+                latest_check.latency_ms if latest_check else None
+            )
         })
 
     return {
