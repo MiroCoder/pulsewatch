@@ -1,6 +1,9 @@
 import asyncio
+from unittest.mock import patch
 
-from app.services.scheduler import running_tasks, shutdown_monitors
+import pytest
+
+from app.services.scheduler import periodic_check, running_tasks, shutdown_monitors
 
 
 def test_shutdown_monitors():
@@ -18,3 +21,15 @@ def test_shutdown_monitors():
         assert running_tasks == {}
 
     asyncio.run(scenario())
+
+
+def test_periodic_check_reaches_first_probe():
+    url = "https://example.com"
+    with patch("app.services.scheduler.check_url", side_effect=asyncio.CancelledError) as probe:
+        with pytest.raises(asyncio.CancelledError):
+            asyncio.run(periodic_check(1, url, 60))
+
+    probe.assert_awaited_once()
+    checked_url, client = probe.await_args.args
+    assert checked_url == url
+    assert client.is_closed

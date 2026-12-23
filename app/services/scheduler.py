@@ -32,47 +32,46 @@ async def periodic_check(monitor_id: int, url: str, interval_seconds: int):
         )
 
 
-    async def periodic_check_loop(
-        monitor_id: int,
-        url: str,
-        interval_seconds: int,
-        client: httpx.AsyncClient
-    ):
-    
-        while True:
-            logger.info("Check started: monitor_id=%s", monitor_id)
-            res = await check_url(url, client)
-            try:
-                async with async_session() as session:
-                    async with session.begin():
-                        statement = select(Monitor.id).where(Monitor.id == monitor_id).with_for_update()
-                        result = await session.execute(statement)
-                        locked_id = result.scalar_one_or_none()
+async def periodic_check_loop(
+    monitor_id: int,
+    url: str,
+    interval_seconds: int,
+    client: httpx.AsyncClient
+):
+    while True:
+        logger.info("Check started: monitor_id=%s", monitor_id)
+        res = await check_url(url, client)
+        try:
+            async with async_session() as session:
+                async with session.begin():
+                    statement = select(Monitor.id).where(Monitor.id == monitor_id).with_for_update()
+                    result = await session.execute(statement)
+                    locked_id = result.scalar_one_or_none()
 
-                        if locked_id is None:
-                            logger.warning(
-                                "Monitor deleted: monitor_id=%s",
-                                monitor_id
-                            )
-                            break
+                    if locked_id is None:
+                        logger.warning(
+                            "Monitor deleted: monitor_id=%s",
+                            monitor_id
+                        )
+                        break
 
-                        check = CheckResult(monitor_id =monitor_id, status_code=res["status_code"], latency_ms= res["latency_ms"], error = res["error"])
-                        session.add(check)
-                        await session.flush()
-                        await process_incident(session, monitor_id)
-
-
-            except IntegrityError:
-                logger.warning(
-                    "Database integrity conflict: monitor_id=%s",
-                    monitor_id
-                )
-                break
-            except SQLAlchemyError:
-                logger.exception("Database failure: monitor_id=%s", monitor_id)
+                    check = CheckResult(monitor_id =monitor_id, status_code=res["status_code"], latency_ms= res["latency_ms"], error = res["error"])
+                    session.add(check)
+                    await session.flush()
+                    await process_incident(session, monitor_id)
 
 
-            await asyncio.sleep(interval_seconds)
+        except IntegrityError:
+            logger.warning(
+                "Database integrity conflict: monitor_id=%s",
+                monitor_id
+            )
+            break
+        except SQLAlchemyError:
+            logger.exception("Database failure: monitor_id=%s", monitor_id)
+
+
+        await asyncio.sleep(interval_seconds)
 
 
 def start_monitor(monitor_id: int, url: str, interval_seconds: int):
